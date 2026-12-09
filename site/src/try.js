@@ -20,6 +20,7 @@ import { arriveLines } from "./kit/render/arrive.mjs";
 import { cellsFromGrid, cellsFromText, shimmerFrame, skeleton, toHtml } from "./showcase-core.mjs";
 import { figureSvg } from "./kit/render/svg.mjs";
 import { PALETTES, SPACING, palette } from "./kit/render/themes.mjs";
+import { decodeSpec, linkFor, tooLong } from "./kit/link.mjs";
 
 // ── The Data view: the spec laid out to read, not as code ───────────────────────────────────────
 // Title, intent and source first, then the data: a list of records becomes a table, a list of words a
@@ -784,7 +785,27 @@ if (form instanceof HTMLFormElement && out instanceof HTMLElement) {
       return;
     }
     const items = exportsFor(shown.result);
-    exportMenu.replaceChildren(...items.map((item) => {
+    // A link that carries the figure: nothing is stored, and the numbers never reach a server.
+    const linkRow = el("div", "export__row");
+    const linkBtn = el("button", "export__save", "Link to this figure");
+    linkBtn.type = "button";
+    const linkNote = el("p", "export__note", "Opens in any browser. The figure travels in the link, so nothing is stored.");
+    linkBtn.addEventListener("click", async () => {
+      try {
+        const { link, length, ok } = await linkFor(shown.result.spec, { base: new URL("/view", location.href).href });
+        if (!ok) {
+          linkNote.textContent = tooLong(length);
+          return;
+        }
+        await navigator.clipboard.writeText(link);
+        linkBtn.textContent = "Link copied";
+      } catch {
+        linkBtn.textContent = "Couldn't copy the link";
+      }
+      setTimeout(() => (linkBtn.textContent = "Link to this figure"), 1600);
+    });
+    linkRow.append(linkBtn);
+    exportMenu.replaceChildren(linkRow, linkNote, ...items.map((item) => {
       const row = el("div", "export__row");
       const save = el("button", "export__save", item.label);
       save.type = "button";
@@ -951,8 +972,30 @@ if (form instanceof HTMLFormElement && out instanceof HTMLElement) {
   });
 
 
+  // Make a copy, from a link page: /#copy:g1.… opens the figure the link carries as a new conversation.
+  // The figure is read from the address here; it was never sent anywhere.
+  const openCopy = async () => {
+    if (!location.hash.startsWith("#copy:")) return;
+    const hash = location.hash.slice("#copy:".length);
+    history.replaceState(null, "", `${location.pathname}${location.search}#try`);
+    try {
+      const spec = await decodeSpec(hash);
+      if (!spec || Array.isArray(spec) || typeof spec.kind !== "string") throw new Error(CANT);
+      show({ spec, mode: "still" }, undefined, { build: false });
+      startThread({ spec, mode: "still" }, null, "Copied from a link.");
+      enterSplit(true);
+      renderThread();
+      setEditing({ spec, mode: "still" });
+      setStatus("Copied from a link. It's yours to change; the link you opened stays as it was.");
+      out.scrollIntoView({ block: "start" });
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : CANT, "error");
+    }
+  };
+
   // The builder picks up the conversation from last time, or starts from an example, already built.
-  if (thread.versions.length) {
+  if (location.hash.startsWith("#copy:")) openCopy();
+  else if (thread.versions.length) {
     enterSplit(false);
     openVersion(Math.min(Math.max(0, thread.current), thread.versions.length - 1));
   } else {

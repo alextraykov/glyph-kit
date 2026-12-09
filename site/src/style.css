@@ -522,6 +522,7 @@ footer .shell { display: flex; flex-wrap: wrap; justify-content: space-between; 
 .export__menu { position: absolute; top: 100%; right: 0; z-index: 3; display: grid; min-width: 16rem; border: var(--hairline) solid var(--ink); background: var(--paper); }
 .export__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-bottom: var(--hairline) solid var(--line); }
 .export__row:last-child { border-bottom: 0; }
+.export__note { margin: 0; padding: var(--space-2) var(--space-3); border-bottom: var(--hairline) solid var(--line); color: var(--text-caption); font: 400 .78rem/1.4 var(--sans); }
 .export__save, .export__copy { min-height: 40px; padding: 0 var(--space-3); border: 0; background: transparent; color: var(--ink); font: 400 .88rem/1 var(--sans); text-align: left; cursor: pointer; }
 .export__copy { border-left: var(--hairline) solid var(--line); color: var(--text-soft); }
 /* When the bar wraps, Colours starts its row: its menu opens rightwards so it stays on screen. */

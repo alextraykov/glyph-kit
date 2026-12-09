@@ -866,6 +866,32 @@ for (const id of Object.keys(liveSpecs)) {
   writeFileSync(join(root, "site/public/examples/live", id + ".html"), html);
 }
 
+// ── The link page ─────────────────────────────────────────────────────────────────────────────
+// /view#g1.… draws the page a link carries, in the browser, with the kit's own code (site/src/view.js,
+// scripts/render/view.mjs). The page is the same for every link: the spec never reaches the server.
+// No analytics here, so not even the address is counted. The policy lets in only this site's own
+// scripts, styles and fonts, so nothing a spec says can load or run anything else.
+const viewPage = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Glyph kit</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/DepartureMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/view.css">
+<style data-view-style></style>
+</head>
+<body>
+<div data-view><main class="p"><p class="p-line" data-view-status>Drawing the page…</p><noscript><p class="p-line">This page draws itself from its link, so it needs scripts on.</p></noscript></main></div>
+<script type="module" src="/view.js"></script>
+</body>
+</html>
+`;
+
 // ── Write ──────────────────────────────────────────────────────────────────────────────────────
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(join(out, "types"), { recursive: true });
@@ -875,8 +901,10 @@ mkdirSync(join(out, "how-to-use"), { recursive: true });
 writeFileSync(join(out, "how-to-use/index.html"), guide);
 mkdirSync(join(out, "changelog"), { recursive: true });
 writeFileSync(join(out, "changelog/index.html"), changes);
+mkdirSync(join(out, "view"), { recursive: true });
+writeFileSync(join(out, "view/index.html"), viewPage);
 cpSync(join(root, "site/src/style.css"), join(out, "style.css"));
-for (const f of ["app.js", "showcase.js", "showcase-core.mjs", "try.js", "parallax.js", "guide-motion.js", "feedback.js"]) cpSync(join(root, "site/src", f), join(out, f));
+for (const f of ["app.js", "showcase.js", "showcase-core.mjs", "try.js", "parallax.js", "guide-motion.js", "feedback.js", "view.js", "view.css"]) cpSync(join(root, "site/src", f), join(out, f));
 writeFileSync(join(out, "showcase-core.mjs"), readFileSync(join(root, "site/src/showcase-core.mjs"), "utf8").replaceAll("../../skills/glyph-kit/scripts/", "./kit/"));
 cpSync(join(root, "site/src/fonts"), join(out, "fonts"), { recursive: true });
 cpSync(join(root, "site/public"), out, { recursive: true });

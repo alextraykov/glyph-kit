@@ -13,6 +13,8 @@
 //   node glyph-kit.mjs redraw <file.md> [--check]                             (draw figures again from the specs kept beside them)
 //   node glyph-kit.mjs read <file.md> [--check]                               (read edited drawings back into their specs)
 //
+//   node glyph-kit.mjs link <spec.json> [--base url]                          (a link that carries the page: nothing is stored)
+//
 //   node glyph-kit.mjs export <file> --to md|mdx|html|svg|png|pdf [--out path] [--theme name|mixed:#hex|theme.json] [--map map.json]
 //                         [--mdx component]   (the file may be a spec, a list of specs, a deck or a report)
 //
@@ -59,6 +61,7 @@ try {
   const mdxMode = flag("--mdx") ?? "static";
   const mapFile = flag("--map");
   const title = flag("--title");
+  const base = flag("--base");
   const map = mapFile ? read(mapFile) : undefined;
   const [command, ...files] = args;
 
@@ -155,6 +158,16 @@ try {
     const out = { text: each((s) => (colour ? ansi(renderText(s, { compact: compactText }), { spec: s, theme }) : renderText(s, { compact: compactText }))), markdown: each((s) => renderMarkdown(s, { compact: compactText, withSpec })), html: (s) => renderHtml(s, { map, theme, title }) }[to];
     if (!out) throw new Error(`--to must be text, markdown or html, not "${to}".`);
     process.stdout.write(out(spec) + (to === "html" ? "" : "\n"));
+  } else if (command === "link" && files.length === 1) {
+    // A link that carries the whole page after "#": opening it draws the page in the browser, and
+    // nothing reaches a server. Too long a link is refused in plain words, with the PDF offered.
+    const { linkFor, tooLong } = await import("./link.mjs");
+    const result = await linkFor(read(files[0]), base ? { base } : {});
+    if (result.ok) console.log(result.link);
+    else {
+      console.error(tooLong(result.length) + `\n  node scripts/glyph-kit.mjs export ${files[0]} --to pdf`);
+      process.exitCode = 1;
+    }
   } else if (command === "export" && files.length === 1) {
     const { renderMarkdown } = await import("./render/text.mjs");
     const { renderReport, reportMarkdown } = await import("./render/report.mjs");
@@ -198,7 +211,7 @@ try {
     const deck = loaded.length === 1 && !Array.isArray(loaded[0]) && loaded[0].slides ? loaded[0] : loaded.flat();
     process.stdout.write(renderDeck(deck, { title, map, theme }));
   } else {
-    console.error("Usage:\n  glyph-kit.mjs render <spec.json | -> [--to text|markdown|html] [--compact] [--map map.json] [--theme name|mixed:#hex|theme.json]\n  glyph-kit.mjs export <file> --to md|mdx|html|svg|png|pdf [--out path] [--theme name|mixed:#hex|theme.json] [--map map.json]\n  glyph-kit.mjs deck <deck.json | spec.json…> [--title name] [--map map.json] [--theme name|mixed:#hex|theme.json]\n  glyph-kit.mjs live <spec.json> [--to html|text|markdown] [--theme name|mixed:#hex|theme.json]\n  glyph-kit.mjs say \"An email field. A Send button.\" [--to json]\n  glyph-kit.mjs check <spec.json | deck.json | theme.json | file.md> [--theme …]\n  glyph-kit.mjs redraw <file.md> [--check]\n  glyph-kit.mjs read <file.md> [--check]\n  glyph-kit.mjs kinds\n  glyph-kit.mjs guide <kind | deck | report | spec>");
+    console.error("Usage:\n  glyph-kit.mjs render <spec.json | -> [--to text|markdown|html] [--compact] [--map map.json] [--theme name|mixed:#hex|theme.json]\n  glyph-kit.mjs export <file> --to md|mdx|html|svg|png|pdf [--out path] [--theme name|mixed:#hex|theme.json] [--map map.json]\n  glyph-kit.mjs link <spec.json> [--base url]\n  glyph-kit.mjs deck <deck.json | spec.json…> [--title name] [--map map.json] [--theme name|mixed:#hex|theme.json]\n  glyph-kit.mjs live <spec.json> [--to html|text|markdown] [--theme name|mixed:#hex|theme.json]\n  glyph-kit.mjs say \"An email field. A Send button.\" [--to json]\n  glyph-kit.mjs check <spec.json | deck.json | theme.json | file.md> [--theme …]\n  glyph-kit.mjs redraw <file.md> [--check]\n  glyph-kit.mjs read <file.md> [--check]\n  glyph-kit.mjs kinds\n  glyph-kit.mjs guide <kind | deck | report | spec>");
     process.exit(1);
   }
   if (cutLog.size)
