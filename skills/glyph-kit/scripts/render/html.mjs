@@ -92,7 +92,7 @@ const PRIMITIVE_HTML = {
       .map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`)
       .join("")}</tbody></table>`,
   image: (r, m) =>
-    `<div class="gk-image" role="img" aria-label="${esc(r.label ?? "Image")}" style="--rows:${r.height ?? 3}" ${tag(m, "image")}><span>${esc(r.label ?? "image")}</span></div>`,
+    `<div class="gk-image" role="img" aria-label="${esc(r.label ?? "Image")}" style="--rows:${num(r.height, 3)}" ${tag(m, "image")}><span>${esc(r.label ?? "image")}</span></div>`,
   skeleton: (r, m) => `<div class="gk-skeleton" role="status" aria-label="Loading" ${tag(m, "skeleton")}>${"<span></span>".repeat(r.lines ?? 3)}</div>`,
   empty: (r, m) =>
     `<div class="gk-empty" ${tag(m, "emptyState")}><span class="gk-empty__mark" aria-hidden="true">░▒▓</span><p>${esc(r.text)}</p>${
@@ -123,7 +123,7 @@ function screenHtml(spec, map, { notes = true } = {}) {
       )}</div></section></div>`
     : "";
   const list = Object.entries(spec.notes ?? {});
-  const screen = `<section class="gk-screen" aria-label="${esc(spec.title ?? "Screen")}" style="--w:${spec.width ?? 46}" data-screen>${
+  const screen = `<section class="gk-screen" aria-label="${esc(spec.title ?? "Screen")}" style="--w:${num(spec.width, 46)}" data-screen>${
     spec.title ? `<header class="gk-screen__bar"><span>${esc(spec.title)}</span></header>` : ""
   }<div class="gk-body">${rowsHtml(spec.rows, map)}</div>${dialog}</section>`;
   if (!notes || !list.length) return `<div class="gk-board">${screen}</div>`;
@@ -132,10 +132,17 @@ function screenHtml(spec, map, { notes = true } = {}) {
     .join("")}</ol></div>`;
 }
 
-const curveCss = (c) => (Array.isArray(c) ? `cubic-bezier(${c.join(",")})` : c ?? "ease-out");
-const cssProp = (p) => (p === "shadow" ? "box-shadow" : p);
+// Spec text that lands in CSS or in a style="" attribute. A number must be a finite number; anything else
+// falls back. Text is cut to what a CSS value needs, so it can't close the declaration, the rule or the <style>.
+const num = (v, fallback) => {
+  const n = typeof v === "string" && v.trim() === "" ? NaN : Number(v);
+  return Number.isFinite(n) ? n : fallback;
+};
+const cssText = (v) => String(v ?? "").replace(/[^\w\s.,%#()+\-/*]/g, "").trim();
+const curveCss = (c) => (Array.isArray(c) ? `cubic-bezier(${c.map((x) => num(x, 0)).join(",")})` : cssText(c) || "ease-out");
+const cssProp = (p) => (p === "shadow" ? "box-shadow" : /^-?[a-z][a-z-]*$/i.test(String(p)) ? p : "opacity");
 const cssValue = (property, value) => {
-  const v = String(value).trim();
+  const v = cssText(value);
   if (property === "transform") {
     const m = v.match(/^(x|y)\s*(-?[\d.]+)(px|%)?$/i);
     if (m) return `translate${m[1].toUpperCase()}(${m[2]}${m[3] ?? "px"})`;
@@ -152,14 +159,14 @@ function motionDemo(spec) {
   if (spec.kind === "transitionSpec") {
     const from = d.map((t) => `${cssProp(t.property)}:${cssValue(t.property, t.from)}`).join(";");
     const to = d.map((t) => `${cssProp(t.property)}:${cssValue(t.property, t.to)}`).join(";");
-    const tr = d.map((t) => `${cssProp(t.property)} ${t.end - t.start}ms ${curveCss(t.easing ?? [0.2, 0, 0, 1])} ${t.start}ms`).join(",");
+    const tr = d.map((t) => `${cssProp(t.property)} ${num(t.end, 0) - num(t.start, 0)}ms ${curveCss(t.easing ?? [0.2, 0, 0, 1])} ${num(t.start, 0)}ms`).join(",");
     return { css: `.gk-stage .gk-actor{${to}}.gk-stage.is-from .gk-actor{${from};transition:none}.gk-stage:not(.is-from) .gk-actor{transition:${tr}}`, html: `<div class="gk-actor gk-actor--card"></div>` };
   }
   if (spec.kind === "stagger") {
     // The same start times the figure draws, so the cards and the bars agree.
-    const items = staggerStarts(d).map((at) => `<div class="gk-actor gk-actor--small" style="--at:${at}ms"></div>`).join("");
+    const items = staggerStarts(d).map((at) => `<div class="gk-actor gk-actor--small" style="--at:${num(at, 0)}ms"></div>`).join("");
     return {
-      css: `.gk-stage.is-from .gk-actor{opacity:0;transform:translateY(14px);transition:none}.gk-stage:not(.is-from) .gk-actor{transition:opacity ${d.duration}ms ${curveCss(d.curve)} var(--at),transform ${d.duration}ms ${curveCss(d.curve)} var(--at)}`,
+      css: `.gk-stage.is-from .gk-actor{opacity:0;transform:translateY(14px);transition:none}.gk-stage:not(.is-from) .gk-actor{transition:opacity ${num(d.duration, 0)}ms ${curveCss(d.curve)} var(--at),transform ${num(d.duration, 0)}ms ${curveCss(d.curve)} var(--at)}`,
       html: `<div class="gk-actors">${items}</div>`
     };
   }
@@ -271,7 +278,7 @@ export function fragment(spec, { map, notes = true } = {}) {
   if (!demo) return figure;
   // Every demo rule starts with .gk-stage; scope it to this stage so several demos can share a page.
   const id = `gk-stage-${++stages}`;
-  return `<div class="gk-figure-wrap">${figure}<div class="gk-stage" id="${id}" data-gk-stage><style>${demo.css.replaceAll(".gk-stage", `#${id}.gk-stage`)}</style>${demo.html}<p>${demo.note ? `${demo.note} ` : ""}Under reduced motion this shows the end state only.</p><button type="button" class="gk-btn gk-play" data-gk-play>Play again</button></div></div>`;
+  return `<div class="gk-figure-wrap">${figure}<div class="gk-stage" id="${id}" data-gk-stage><style>${demo.css.replaceAll(".gk-stage", `#${id}.gk-stage`).replaceAll("<", "")}</style>${demo.html}<p>${demo.note ? `${demo.note} ` : ""}Under reduced motion this shows the end state only.</p><button type="button" class="gk-btn gk-play" data-gk-play>Play again</button></div></div>`;
 }
 
 // Behaviour for prototypes: tabs select, dialogs close and reopen, "until change" buttons wake up, motion plays.
