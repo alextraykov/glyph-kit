@@ -68,6 +68,7 @@ Every command is `node <skill>/scripts/glyph-kit.mjs <command>`.
 | Deck | `deck deck.json > deck.html` | `guide deck` |
 | Report (cover, summary, sections) | `export report.json --to html\|pdf` | `guide report` |
 | MDX, SVG, PNG, PDF of anything | `export <file> --to md\|mdx\|html\|svg\|png\|pdf` | `reference/export.md` |
+| A link someone opens with nothing installed | `link spec.json` prints it; the page travels in the link and nothing is stored | `reference/export.md` |
 | Every problem with a spec at once | `check spec.json` or `check notes.md` | nothing |
 | A figure that stays editable in Markdown | `render spec.json --to markdown --with-spec`, then `redraw notes.md` after a spec change or `read notes.md` after a drawing edit | `reference/editing.md` |
 | Your colours, or a palette | `--theme ink`, `--theme theme.json` or `--theme mixed:#7a5cff`; roles from your tokens with `--map` | `reference/colour.md` |

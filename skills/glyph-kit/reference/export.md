@@ -15,6 +15,21 @@ node scripts/glyph-kit.mjs export <file> --to md|mdx|html|svg|png|pdf [--out pat
 | `png` | One PNG per figure, at 2× | The deck's figures | Every figure, numbered | A Chromium browser |
 | `pdf` | The figures as a short report | One page per slide, 16:9 | A4 pages, cover first | A Chromium browser |
 
+## Links
+
+A link is the way to send a figure or a page to someone who installs nothing: a director, a client, another team. Give your user the link instead of a file when they're sending an update.
+
+```bash
+node scripts/glyph-kit.mjs link spec.json
+```
+
+- **What it carries.** The whole spec, compressed into the link after `#`: one figure, a list of figures, or a document layout such as `readout` or `statusUpdate`. Opening the link draws the page in the browser with the kit's own code.
+- **Nothing is stored.** Browsers never send the part after `#` to a server, so the numbers stay with whoever has the link. A link can't be changed after it's sent; send a new one.
+- **What the page shows.** The title, the point (`focus.say`, or `intent`), the figures, the source, and "Made with Glyph kit". It is read-only. A single figure's page has **Make a copy**, which opens it in the builder.
+- **How long.** A layout page needs about 500 characters of link; a figure about 300. Over 8,000 characters the command refuses in plain words and exits 1: export a PDF instead, or split the page.
+- **What a link page ignores.** A design-system map, any stylesheet address, and any address in the spec. Colours are kept only when they're plain hex values; every word is drawn as text.
+- `--base` points the link at another copy of the site, such as one running locally.
+
 ## Reports
 
 A report is the format to use when the output has to read like a finished document: a research readout, an audit, a design review, a quarterly summary.

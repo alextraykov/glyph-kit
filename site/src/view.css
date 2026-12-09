@@ -1,0 +1,7 @@
+/* The link page's own few rules. The page's look comes from the kit (scripts/render/layout-html.mjs),
+   set by view.js once the link is read. */
+@font-face { font-family: "Departure Mono"; src: url("/fonts/DepartureMono-Regular.woff2") format("woff2"); font-display: block; }
+body { margin: 0; background: #fbfbf8; color: #151513; font: 14px/1.6 "Departure Mono", Menlo, "DejaVu Sans Mono", Consolas, monospace; }
+.p { max-width: 832px; margin: 0 auto; padding: 72px 56px 88px; }
+.v-problem { color: #b3261e; }
+@media (max-width: 700px) { .p { padding: 40px 16px 56px; } }
